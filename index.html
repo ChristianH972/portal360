@@ -442,18 +442,18 @@
 
         <!-- Ações do Convidado -->
         <div class="actions-group">
-            <button class="btn-primary-download" id="btnSavePhone" onclick="saveVideoToPhone()">
-                <span id="saveBtnIcon">📥</span>
-                <span id="saveBtnText">Salvar Vídeo no Celular</span>
+            <button class="btn-primary-download" id="btnDirectDownload" onclick="downloadDirectFile(event)">
+                <span id="downloadBtnIcon">⚡</span>
+                <span id="downloadBtnText">Download Direto</span>
             </button>
-            <button class="btn-copy-link" id="btnDirectDownload" onclick="downloadDirectFile(event)" style="margin-top: 10px; border-color: rgba(0, 242, 254, 0.4); color: #00f2fe;">
-                <span>⚡</span> <span>Download Direto (Mais Rápido)</span>
+            <button class="btn-copy-link" id="btnSavePhone" onclick="saveVideoToPhone()" style="margin-top: 10px; border-color: rgba(255, 255, 255, 0.15); color: #ccc;">
+                <span>📲</span> <span>Salvar no Fotos / Compartilhar</span>
             </button>
         </div>
 
         <!-- Card de Dica Rápida para iPhone / Android -->
         <div class="tip-card" id="tipBox">
-            💡 <strong>Dica para iPhone (iOS):</strong> Ao tocar em <em>Salvar Vídeo no Celular</em>, toque na opção <strong>"Salvar Vídeo"</strong> na janelinha que abrir para guardar direto no seu aplicativo Fotos!
+            💡 <strong>Dica:</strong> Toque em <strong>Download Direto</strong> para baixar o vídeo imediatamente em alta qualidade no seu aparelho!
         </div>
 
         <!-- Card Comercial de Contratação / Instagram da Empresa -->
