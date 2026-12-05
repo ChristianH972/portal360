@@ -4,165 +4,742 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Galeria do Evento | 360° Video Platform</title>
-    <meta name="theme-color" content="#0a0714">
+    <meta name="theme-color" content="#090612">
     <!--
-        GALERIA DO EVENTO - Plataforma 360
-        Uma única página que funciona em dois modos:
+        GALERIA DO EVENTO - Plataforma 360 (Visual v2 — Neon Velvet)
+        Uma única página (idêntica nos dois repositórios) que funciona em dois modos:
           • NUVEM (GitHub Pages):  galeria.html?g=<slug>&c=<cloud_name>&evento=<Nome>
                                    lê a lista publicada pela Estação em res.cloudinary.com
           • LOCAL (Estação PC):    http://<ip>:3600/galeria/<Nome do Evento>
                                    lê a lista direto do PC pela rede Wi-Fi do evento
     -->
+    <script>
+        (function () {
+            var isLocalRoute = window.location.pathname.indexOf('/galeria/') !== -1;
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = isLocalRoute ? '/tokens.css' : 'tokens.css';
+            document.head.appendChild(link);
+        })();
+    </script>
     <style>
         :root {
-            --bg: #0a0714;
-            --card: rgba(26, 18, 43, 0.75);
-            --line: rgba(255, 255, 255, 0.12);
-            --pink: #ff007a;
-            --purple: #7928ca;
-            --cyan: #00d4ff;
-            --text: #ffffff;
-            --muted: #a09cb0;
-            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --bg: var(--nv-bg, #090612);
+            --card: var(--nv-surface, rgba(19, 14, 34, 0.82));
+            --line: var(--nv-border, rgba(255, 255, 255, 0.08));
+            --line-strong: var(--nv-border-strong, rgba(255, 255, 255, 0.16));
+            --pink: var(--nv-pink, #ff1f7d);
+            --purple: var(--nv-purple, #7c3aed);
+            --cyan: var(--nv-cyan, #22d3ee);
+            --text: var(--nv-text, #f8f7fc);
+            --muted: var(--nv-text-secondary, #a6a0bc);
+            --subtle: var(--nv-text-muted, #6e6785);
+            --font: var(--nv-font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+            --mono: var(--nv-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        html, body { background: var(--bg); }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background: var(--bg);
+        }
+
         body {
             background-image:
-                radial-gradient(circle at 15% 10%, rgba(121, 40, 202, 0.30) 0%, transparent 45%),
-                radial-gradient(circle at 85% 90%, rgba(255, 0, 122, 0.22) 0%, transparent 45%);
+                radial-gradient(ellipse 75% 45% at 15% 0%, rgba(124, 58, 237, 0.22) 0%, transparent 65%),
+                radial-gradient(ellipse 65% 45% at 88% 95%, rgba(255, 31, 125, 0.14) 0%, transparent 65%);
             background-attachment: fixed;
             color: var(--text);
             font-family: var(--font);
-            min-height: 100vh;
-            padding: 20px 14px calc(40px + env(safe-area-inset-bottom));
+            min-height: 100dvh;
+            padding: max(20px, env(safe-area-inset-top)) 14px calc(44px + env(safe-area-inset-bottom));
+            -webkit-font-smoothing: antialiased;
         }
-        .wrap { width: 100%; max-width: 900px; margin: 0 auto; }
 
-        /* Cabeçalho */
-        .header { text-align: center; margin-bottom: 18px; }
-        .logo { width: 74px; height: 74px; border-radius: 50%; object-fit: cover;
-                border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 0 22px rgba(255,0,122,0.35); margin-bottom: 10px; }
-        .logo.hidden { display: none; }
-        .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
-                 padding: 5px 14px; border-radius: 20px; background: rgba(0,212,255,0.15); color: var(--cyan);
-                 border: 1px solid rgba(0,212,255,0.35); margin-bottom: 8px; }
-        .title { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.1;
-                 background: linear-gradient(90deg, #ff007a, #9d4edd, #00d4ff);
-                 -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-        .subtitle { font-size: 13px; color: var(--muted); margin-top: 6px; }
+        .wrap {
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+        }
 
-        /* Barra de status */
-        .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
-               margin: 14px 0 12px; font-size: 12px; color: var(--muted); }
-        .count { font-weight: 800; color: #fff; }
-        .live { display: inline-flex; align-items: center; gap: 6px; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; background: #25d366; box-shadow: 0 0 8px #25d366; animation: pulse 2s infinite; }
-        @keyframes pulse { 50% { opacity: 0.35; } }
-        .btn-refresh { background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: #fff; border-radius: 20px;
-                       padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        /* Cabeçalho Editorial VIP */
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-        /* Grade */
-        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (min-width: 820px) { .grid { grid-template-columns: repeat(4, 1fr); } }
-        .item { position: relative; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; cursor: pointer;
-                background: #120c20; border: 1px solid var(--line); box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-                transition: transform 0.15s; }
-        .item:active { transform: scale(0.97); }
-        .item img, .item video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-        .item .shade { position: absolute; inset: auto 0 0 0; padding: 26px 10px 9px;
-                       background: linear-gradient(transparent, rgba(0,0,0,0.85)); display: flex; justify-content: space-between; align-items: flex-end; }
-        .item .num { font-size: 13px; font-weight: 900; }
-        .item .time { font-size: 11px; color: #ddd; font-weight: 600; }
-        .item .play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px;
-                      border-radius: 50%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.4);
-                      display: flex; align-items: center; justify-content: center; font-size: 18px; backdrop-filter: blur(6px); }
-        .item .new { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 900; letter-spacing: 1px;
-                     background: var(--pink); padding: 3px 8px; border-radius: 10px; }
+        .logo-ring {
+            width: 72px;
+            height: 72px;
+            padding: 3px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255, 31, 125, 0.55), rgba(124, 58, 237, 0.45), rgba(34, 211, 238, 0.5));
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-ring.hidden {
+            display: none;
+        }
+
+        .logo {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #faf9f7;
+            display: block;
+        }
+
+        .logo.hidden {
+            display: none;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: rgba(34, 211, 238, 0.10);
+            color: var(--cyan);
+            border: 1px solid rgba(34, 211, 238, 0.26);
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: clamp(24px, 5vw, 34px);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.12;
+            color: var(--text);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 6px;
+            max-width: 540px;
+        }
+
+        /* Barra de Status */
+        .bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 18px 0 16px;
+            padding: 10px 14px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            font-size: 13px;
+            color: var(--muted);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+        }
+
+        .count {
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .live {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+            flex-shrink: 0;
+            animation: pulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.88); }
+        }
+
+        .btn-refresh {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-strong);
+            color: var(--text);
+            font-family: var(--font);
+            border-radius: 999px;
+            padding: 7px 13px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .btn-refresh:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-refresh:active {
+            transform: scale(0.96);
+        }
+
+        .btn-refresh.spinning svg {
+            animation: spin 0.7s linear infinite;
+        }
+
+        /* Grade 9:16 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (min-width: 560px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 14px;
+            }
+        }
+
+        @media (min-width: 860px) {
+            .grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 16px;
+            }
+        }
+
+        .item {
+            position: relative;
+            aspect-ratio: 9 / 16;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            background: #130e22;
+            border: 1px solid var(--line);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+            transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .item::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, #130e22 25%, #1d1633 45%, #130e22 65%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s linear infinite;
+            z-index: 0;
+        }
+
+        .item.media-ready::before {
+            display: none;
+        }
+
+        @keyframes shimmer {
+            from { background-position: 200% 0; }
+            to { background-position: -200% 0; }
+        }
+
+        .item:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 31, 125, 0.42);
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+        }
+
+        .item:active {
+            transform: scale(0.975);
+        }
+
+        .item img,
+        .item video {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+
+        .item .shade {
+            position: absolute;
+            inset: auto 0 0 0;
+            z-index: 2;
+            padding: 36px 11px 10px;
+            background: linear-gradient(to top, rgba(9, 6, 18, 0.90) 0%, rgba(9, 6, 18, 0.45) 55%, transparent 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .item .num {
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .item .time {
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .item .play {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(9, 6, 18, 0.54);
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                        background 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .item:hover .play {
+            transform: translate(-50%, -50%) scale(1.08);
+            background: rgba(255, 31, 125, 0.85);
+            border-color: rgba(255, 255, 255, 0.55);
+        }
+
+        .item .play svg {
+            width: 17px;
+            height: 17px;
+            margin-left: 2px;
+        }
+
+        .item .new {
+            position: absolute;
+            top: 9px;
+            left: 9px;
+            z-index: 2;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            background: var(--pink);
+            color: #ffffff;
+            padding: 3px 8px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(255, 31, 125, 0.45);
+        }
 
         /* Estados vazios / erro */
-        .empty { text-align: center; color: var(--muted); padding: 50px 20px; font-size: 14px; line-height: 1.6;
-                 border: 1px dashed var(--line); border-radius: 18px; background: rgba(255,255,255,0.03); }
-        .empty strong { color: #fff; display: block; font-size: 16px; margin-bottom: 4px; }
-        .spinner { width: 28px; height: 28px; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--pink);
-                   border-radius: 50%; margin: 0 auto 12px; animation: spin 0.9s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 52px 22px;
+            font-size: 14px;
+            line-height: 1.6;
+            border: 1px dashed var(--line-strong);
+            border-radius: 20px;
+            background: rgba(19, 14, 34, 0.48);
+        }
 
-        /* Visualizador */
-        .viewer { position: fixed; inset: 0; background: rgba(5, 3, 12, 0.96); z-index: 50; display: none;
-                  flex-direction: column; align-items: center; justify-content: center;
-                  padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
-        .viewer.open { display: flex; }
-        .viewer-top { width: 100%; max-width: 460px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .viewer-title { font-weight: 900; font-size: 16px; }
-        .viewer-sub { font-size: 12px; color: var(--muted); }
-        .btn-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,0.08);
-                 color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
-        .stage { position: relative; width: 100%; max-width: 460px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-        .stage video { max-width: 100%; max-height: 100%; border-radius: 18px; background: #000; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
-        .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%;
-               border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.5); color: #fff; font-size: 20px; cursor: pointer; z-index: 2; }
-        .nav.prev { left: 4px; } .nav.next { right: 4px; }
-        .nav:disabled { opacity: 0.25; }
-        .actions { width: 100%; max-width: 460px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 12px; }
-        .btn { padding: 15px; border-radius: 14px; font-size: 15px; font-weight: 800; border: none; cursor: pointer; color: #fff;
-               display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-        .btn-download { background: linear-gradient(90deg, #ff007a, #7928ca); box-shadow: 0 8px 22px rgba(255,0,122,0.4); }
-        .btn-share { background: rgba(255,255,255,0.08); border: 1px solid var(--line); }
+        .empty strong {
+            color: var(--text);
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
 
-        .footer { margin-top: 26px; text-align: center; font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
-        .footer a { color: var(--cyan); font-weight: 700; text-decoration: none; }
+        .spinner {
+            width: 28px;
+            height: 28px;
+            border: 2.5px solid rgba(255, 255, 255, 0.14);
+            border-top-color: var(--pink);
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            animation: spin 0.85s linear infinite;
+        }
 
-        .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(13,10,24,0.95);
-                 border: 1px solid var(--cyan); color: #fff; padding: 11px 20px; border-radius: 30px; font-size: 13px; font-weight: 700;
-                 display: none; z-index: 100; max-width: 90vw; text-align: center; }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Visualizador Fullscreen */
+        .viewer {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 4, 15, 0.96);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+        }
+
+        .viewer.open {
+            display: flex;
+            animation: viewerIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes viewerIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .viewer-top {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .viewer-title {
+            font-weight: 800;
+            font-size: 17px;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .viewer-sub {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .btn-x {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--line-strong);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 160ms ease, transform 160ms ease;
+        }
+
+        .btn-x:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-x:active {
+            transform: scale(0.94);
+        }
+
+        .stage {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage video {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 18px;
+            background: #000000;
+            border: 1px solid var(--line-strong);
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(9, 6, 18, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #ffffff;
+            cursor: pointer;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 160ms ease, opacity 160ms ease, transform 160ms ease;
+        }
+
+        .nav:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .nav.prev { left: 8px; }
+        .nav.next { right: 8px; }
+
+        .nav:disabled {
+            opacity: 0.22;
+            cursor: default;
+        }
+
+        .actions {
+            width: 100%;
+            max-width: 460px;
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn {
+            min-height: 50px;
+            padding: 13px 16px;
+            border-radius: 14px;
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            cursor: pointer;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: transform 160ms ease, filter 160ms ease, background 160ms ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-download {
+            background: var(--nv-gradient-cta, linear-gradient(135deg, #ff1f7d 0%, #7c3aed 100%));
+            border-color: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 26px rgba(255, 31, 125, 0.30);
+        }
+
+        .btn-download:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-share {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--line-strong);
+            color: var(--text);
+        }
+
+        .btn-share:hover {
+            background: rgba(255, 255, 255, 0.13);
+        }
+
+        /* Rodapé Comercial Discreto */
+        .brand-footer {
+            margin-top: 28px;
+            padding: 14px 16px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand-footer-text {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .brand-footer-text strong {
+            color: var(--text);
+            display: block;
+            font-size: 13px;
+        }
+
+        .brand-footer-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-strong);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 160ms ease, border-color 160ms ease;
+        }
+
+        .brand-footer-link:hover {
+            background: rgba(255, 31, 125, 0.14);
+            border-color: rgba(255, 31, 125, 0.45);
+        }
+
+        .footer {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 11px;
+            color: var(--subtle);
+            letter-spacing: 0.04em;
+        }
+
+        .footer a {
+            color: var(--muted);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            color: var(--cyan);
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(22px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            background: var(--nv-surface-strong, rgba(24, 18, 43, 0.94));
+            border: 1px solid rgba(34, 211, 238, 0.40);
+            color: var(--text);
+            padding: 11px 20px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            display: none;
+            z-index: 100;
+            max-width: 90vw;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .svg-ic {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body>
     <div class="wrap">
         <header class="header">
-            <img id="logo" class="logo hidden" alt="360° Video Platform">
+            <div id="logoRing" class="logo-ring hidden">
+                <img id="logo" class="logo hidden" alt="360° Video Platform">
+            </div>
             <div><span id="eventBadge" class="badge">GALERIA DO EVENTO</span></div>
-            <h1 class="title" id="eventTitle">Vídeos 360 do Evento</h1>
-            <p class="subtitle">Encontre seu giro, assista e baixe direto no celular.</p>
+            <h1 class="title" id="eventTitle">Galeria de Vídeos 360</h1>
+            <p class="subtitle">Encontre seu giro, assista em tela cheia e baixe direto no celular.</p>
         </header>
 
         <div class="bar">
-            <span class="live"><span class="dot"></span><span><span class="count" id="countLabel">0</span> vídeos • atualiza sozinho</span></span>
-            <button class="btn-refresh" onclick="loadVideos(true)">↻ Atualizar</button>
+            <span class="live">
+                <span class="dot" aria-hidden="true"></span>
+                <span><span class="count" id="countLabel">0</span> vídeos &middot; atualiza ao vivo</span>
+            </span>
+            <button type="button" id="btnRefresh" class="btn-refresh" onclick="loadVideos(true)">
+                <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                <span>Atualizar</span>
+            </button>
         </div>
 
         <div id="grid" class="grid"></div>
         <div id="state" class="empty"><div class="spinner"></div>Carregando vídeos do evento...</div>
 
-        <div class="footer">
+        <aside class="brand-footer" aria-label="360 Video Platform">
+            <div class="brand-footer-text">
+                <strong>Curtiu a experiência 360°?</strong>
+                Leve a plataforma para casamentos, festas e eventos corporativos.
+            </div>
+            <a href="https://www.instagram.com/360video_plataform" target="_blank" rel="noopener noreferrer" class="brand-footer-link">
+                <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                <span>@360video_plataform</span>
+            </a>
+        </aside>
+
+        <footer class="footer">
             360° VIDEO PLATFORM &bull;
             <a href="https://www.instagram.com/360video_plataform" target="_blank" rel="noopener noreferrer">@360video_plataform</a>
-        </div>
+        </footer>
     </div>
 
     <!-- Visualizador de vídeo -->
-    <div id="viewer" class="viewer" role="dialog" aria-modal="true">
+    <div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
         <div class="viewer-top">
             <div>
                 <div class="viewer-title" id="viewerTitle">Vídeo</div>
                 <div class="viewer-sub" id="viewerSub"></div>
             </div>
-            <button class="btn-x" onclick="closeViewer()" aria-label="Fechar">&times;</button>
+            <button type="button" class="btn-x" onclick="closeViewer()" aria-label="Fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
         </div>
         <div class="stage" id="stage">
-            <button class="nav prev" id="btnPrev" onclick="step(-1)" aria-label="Anterior">‹</button>
+            <button type="button" class="nav prev" id="btnPrev" onclick="step(-1)" aria-label="Anterior">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
             <video id="player" playsinline loop autoplay muted controls preload="auto"></video>
-            <button class="nav next" id="btnNext" onclick="step(1)" aria-label="Próximo">›</button>
+            <button type="button" class="nav next" id="btnNext" onclick="step(1)" aria-label="Próximo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
         </div>
         <div class="actions">
-            <button class="btn btn-download" id="btnDownload" onclick="downloadCurrent()">⬇️ Baixar vídeo</button>
-            <button class="btn btn-share" onclick="shareCurrent()">🔗 Compartilhar</button>
+            <button type="button" class="btn btn-download" id="btnDownload" onclick="downloadCurrent()">
+                <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Baixar vídeo</span>
+            </button>
+            <button type="button" class="btn btn-share" onclick="shareCurrent()">
+                <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Compartilhar</span>
+            </button>
         </div>
     </div>
 
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
         // ==============================================================
@@ -187,7 +764,11 @@
 
         // Logo: na nuvem fica ao lado da página (logo.jpg); no PC em /logo.png
         const logoEl = document.getElementById('logo');
-        logoEl.onload = () => logoEl.classList.remove('hidden');
+        const logoRingEl = document.getElementById('logoRing');
+        logoEl.onload = () => {
+            logoEl.classList.remove('hidden');
+            if (logoRingEl) logoRingEl.classList.remove('hidden');
+        };
         logoEl.src = isCloud ? 'logo.jpg' : '/logo.png';
 
         const prettyEvent = (eventName || 'Evento').replace(/_/g, ' ');
@@ -227,6 +808,8 @@
         }
 
         async function loadVideos(manual) {
+            const btnRefresh = document.getElementById('btnRefresh');
+            if (manual && btnRefresh) btnRefresh.classList.add('spinning');
             try {
                 const sep = manifestUrl.includes('?') ? '&' : '?';
                 const res = await fetch(`${manifestUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
@@ -240,7 +823,7 @@
                 knownKeys = new Set(list.map(v => v.key));
                 videos = list;
                 render();
-                if (manual) toast('Galeria atualizada ✨');
+                if (manual) toast('Galeria atualizada!');
             } catch (err) {
                 console.warn('[Galeria] Falha ao carregar:', err);
                 if (!videos.length) {
@@ -248,12 +831,18 @@
                 } else if (manual) {
                     toast('Sem conexão no momento. Tentando de novo em instantes...');
                 }
+            } finally {
+                if (btnRefresh) {
+                    setTimeout(() => btnRefresh.classList.remove('spinning'), 350);
+                }
             }
         }
 
         // ==============================================================
         // RENDERIZAÇÃO
         // ==============================================================
+        const SVG_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+
         function thumbFor(v) {
             if (v.cloudUrl && v.cloudUrl.includes('res.cloudinary.com') && v.cloudUrl.includes('/upload/')) {
                 return v.cloudUrl
@@ -285,7 +874,7 @@
 
             if (!videos.length) {
                 grid.innerHTML = '';
-                showState('<strong>Os vídeos vão aparecer aqui 🎬</strong>Assim que os giros forem gravados, eles surgem nesta galeria automaticamente.');
+                showState('<strong>Os vídeos vão aparecer aqui</strong>Assim que os giros forem gravados, eles surgem nesta galeria automaticamente.');
                 return;
             }
             document.getElementById('state').style.display = 'none';
@@ -301,6 +890,7 @@
                     const img = document.createElement('img');
                     img.loading = 'lazy';
                     img.alt = `Vídeo #${numberOf(i)}`;
+                    img.onload = () => item.classList.add('media-ready');
                     img.src = thumb;
                     item.appendChild(img);
                 } else {
@@ -308,13 +898,14 @@
                     vid.muted = true;
                     vid.playsInline = true;
                     vid.preload = 'metadata';
+                    vid.onloadeddata = () => item.classList.add('media-ready');
                     vid.src = v.playUrl + '#t=0.8';
                     item.appendChild(vid);
                 }
 
                 const play = document.createElement('div');
                 play.className = 'play';
-                play.textContent = '▶';
+                play.innerHTML = SVG_PLAY;
                 item.appendChild(play);
 
                 if (freshKeys.has(v.key)) {
@@ -412,7 +1003,7 @@
             document.body.appendChild(a);
             a.click();
             a.remove();
-            toast('⬇️ Baixando seu vídeo...');
+            toast('Baixando seu vídeo...');
         }
 
         function shareLinkFor(v) {
@@ -430,7 +1021,7 @@
             const url = shareLinkFor(v);
             try {
                 if (navigator.share) {
-                    await navigator.share({ title: 'Meu vídeo 360', text: 'Olha o meu giro na plataforma 360! 🎥✨', url });
+                    await navigator.share({ title: 'Meu vídeo 360', text: 'Olha o meu giro na plataforma 360!', url });
                     return;
                 }
             } catch (e) {
