@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Galeria do Evento | 360° Video Platform</title>
+    <meta name="theme-color" content="#0a0714">
+    <!--
+        GALERIA DO EVENTO - Plataforma 360
+        Uma única página que funciona em dois modos:
+          • NUVEM (GitHub Pages):  galeria.html?g=<slug>&c=<cloud_name>&evento=<Nome>
+                                   lê a lista publicada pela Estação em res.cloudinary.com
+          • LOCAL (Estação PC):    http://<ip>:3600/galeria/<Nome do Evento>
+                                   lê a lista direto do PC pela rede Wi-Fi do evento
+    -->
+    <style>
+        :root {
+            --bg: #0a0714;
+            --card: rgba(26, 18, 43, 0.75);
+            --line: rgba(255, 255, 255, 0.12);
+            --pink: #ff007a;
+            --purple: #7928ca;
+            --cyan: #00d4ff;
+            --text: #ffffff;
+            --muted: #a09cb0;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { background: var(--bg); }
+        body {
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(121, 40, 202, 0.30) 0%, transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(255, 0, 122, 0.22) 0%, transparent 45%);
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: var(--font);
+            min-height: 100vh;
+            padding: 20px 14px calc(40px + env(safe-area-inset-bottom));
+        }
+        .wrap { width: 100%; max-width: 900px; margin: 0 auto; }
+
+        /* Cabeçalho */
+        .header { text-align: center; margin-bottom: 18px; }
+        .logo { width: 74px; height: 74px; border-radius: 50%; object-fit: cover;
+                border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 0 22px rgba(255,0,122,0.35); margin-bottom: 10px; }
+        .logo.hidden { display: none; }
+        .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+                 padding: 5px 14px; border-radius: 20px; background: rgba(0,212,255,0.15); color: var(--cyan);
+                 border: 1px solid rgba(0,212,255,0.35); margin-bottom: 8px; }
+        .title { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.1;
+                 background: linear-gradient(90deg, #ff007a, #9d4edd, #00d4ff);
+                 -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+        /* Barra de status */
+        .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+               margin: 14px 0 12px; font-size: 12px; color: var(--muted); }
+        .count { font-weight: 800; color: #fff; }
+        .live { display: inline-flex; align-items: center; gap: 6px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #25d366; box-shadow: 0 0 8px #25d366; animation: pulse 2s infinite; }
+        @keyframes pulse { 50% { opacity: 0.35; } }
+        .btn-refresh { background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: #fff; border-radius: 20px;
+                       padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+        /* Grade */
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 820px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+        .item { position: relative; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; cursor: pointer;
+                background: #120c20; border: 1px solid var(--line); box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+                transition: transform 0.15s; }
+        .item:active { transform: scale(0.97); }
+        .item img, .item video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+        .item .shade { position: absolute; inset: auto 0 0 0; padding: 26px 10px 9px;
+                       background: linear-gradient(transparent, rgba(0,0,0,0.85)); display: flex; justify-content: space-between; align-items: flex-end; }
+        .item .num { font-size: 13px; font-weight: 900; }
+        .item .time { font-size: 11px; color: #ddd; font-weight: 600; }
+        .item .play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px;
+                      border-radius: 50%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.4);
+                      display: flex; align-items: center; justify-content: center; font-size: 18px; backdrop-filter: blur(6px); }
+        .item .new { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 900; letter-spacing: 1px;
+                     background: var(--pink); padding: 3px 8px; border-radius: 10px; }
+
+        /* Estados vazios / erro */
+        .empty { text-align: center; color: var(--muted); padding: 50px 20px; font-size: 14px; line-height: 1.6;
+                 border: 1px dashed var(--line); border-radius: 18px; background: rgba(255,255,255,0.03); }
+        .empty strong { color: #fff; display: block; font-size: 16px; margin-bottom: 4px; }
+        .spinner { width: 28px; height: 28px; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--pink);
+                   border-radius: 50%; margin: 0 auto 12px; animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Visualizador */
+        .viewer { position: fixed; inset: 0; background: rgba(5, 3, 12, 0.96); z-index: 50; display: none;
+                  flex-direction: column; align-items: center; justify-content: center;
+                  padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+        .viewer.open { display: flex; }
+        .viewer-top { width: 100%; max-width: 460px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .viewer-title { font-weight: 900; font-size: 16px; }
+        .viewer-sub { font-size: 12px; color: var(--muted); }
+        .btn-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,0.08);
+                 color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+        .stage { position: relative; width: 100%; max-width: 460px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+        .stage video { max-width: 100%; max-height: 100%; border-radius: 18px; background: #000; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+        .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%;
+               border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.5); color: #fff; font-size: 20px; cursor: pointer; z-index: 2; }
+        .nav.prev { left: 4px; } .nav.next { right: 4px; }
+        .nav:disabled { opacity: 0.25; }
+        .actions { width: 100%; max-width: 460px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 12px; }
+        .btn { padding: 15px; border-radius: 14px; font-size: 15px; font-weight: 800; border: none; cursor: pointer; color: #fff;
+               display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+        .btn-download { background: linear-gradient(90deg, #ff007a, #7928ca); box-shadow: 0 8px 22px rgba(255,0,122,0.4); }
+        .btn-share { background: rgba(255,255,255,0.08); border: 1px solid var(--line); }
+
+        .footer { margin-top: 26px; text-align: center; font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
+        .footer a { color: var(--cyan); font-weight: 700; text-decoration: none; }
+
+        .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(13,10,24,0.95);
+                 border: 1px solid var(--cyan); color: #fff; padding: 11px 20px; border-radius: 30px; font-size: 13px; font-weight: 700;
+                 display: none; z-index: 100; max-width: 90vw; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="header">
+            <img id="logo" class="logo hidden" alt="360° Video Platform">
+            <div><span id="eventBadge" class="badge">GALERIA DO EVENTO</span></div>
+            <h1 class="title" id="eventTitle">Vídeos 360 do Evento</h1>
+            <p class="subtitle">Encontre seu giro, assista e baixe direto no celular.</p>
+        </header>
+
+        <div class="bar">
+            <span class="live"><span class="dot"></span><span><span class="count" id="countLabel">0</span> vídeos • atualiza sozinho</span></span>
+            <button class="btn-refresh" onclick="loadVideos(true)">↻ Atualizar</button>
+        </div>
+
+        <div id="grid" class="grid"></div>
+        <div id="state" class="empty"><div class="spinner"></div>Carregando vídeos do evento...</div>
+
+        <div class="footer">
+            360° VIDEO PLATFORM &bull;
+            <a href="https://www.instagram.com/360video_plataform" target="_blank" rel="noopener noreferrer">@360video_plataform</a>
+        </div>
+    </div>
+
+    <!-- Visualizador de vídeo -->
+    <div id="viewer" class="viewer" role="dialog" aria-modal="true">
+        <div class="viewer-top">
+            <div>
+                <div class="viewer-title" id="viewerTitle">Vídeo</div>
+                <div class="viewer-sub" id="viewerSub"></div>
+            </div>
+            <button class="btn-x" onclick="closeViewer()" aria-label="Fechar">&times;</button>
+        </div>
+        <div class="stage" id="stage">
+            <button class="nav prev" id="btnPrev" onclick="step(-1)" aria-label="Anterior">‹</button>
+            <video id="player" playsinline loop autoplay muted controls preload="auto"></video>
+            <button class="nav next" id="btnNext" onclick="step(1)" aria-label="Próximo">›</button>
+        </div>
+        <div class="actions">
+            <button class="btn btn-download" id="btnDownload" onclick="downloadCurrent()">⬇️ Baixar vídeo</button>
+            <button class="btn btn-share" onclick="shareCurrent()">🔗 Compartilhar</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ==============================================================
+        // MODO DE FUNCIONAMENTO (nuvem ou PC local)
+        // ==============================================================
+        const params = new URLSearchParams(window.location.search);
+        const cloudName = params.get('c') || '';
+        const gallerySlug = params.get('g') || '';
+        const isCloud = Boolean(cloudName && gallerySlug);
+
+        let eventName = params.get('evento') || '';
+        if (!isCloud) {
+            // Modo local: /galeria/<Nome do Evento>
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            const idx = parts.indexOf('galeria');
+            if (idx >= 0 && parts[idx + 1]) eventName = decodeURIComponent(parts[idx + 1]);
+        }
+
+        const manifestUrl = isCloud
+            ? `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/raw/upload/eventos_360/galerias/${encodeURIComponent(gallerySlug)}.json`
+            : `/api/eventos/${encodeURIComponent(eventName)}/videos`;
+
+        // Logo: na nuvem fica ao lado da página (logo.jpg); no PC em /logo.png
+        const logoEl = document.getElementById('logo');
+        logoEl.onload = () => logoEl.classList.remove('hidden');
+        logoEl.src = isCloud ? 'logo.jpg' : '/logo.png';
+
+        const prettyEvent = (eventName || 'Evento').replace(/_/g, ' ');
+        document.getElementById('eventBadge').textContent = prettyEvent.toUpperCase();
+        document.getElementById('eventTitle').textContent = 'Galeria de Vídeos 360';
+        document.title = `${prettyEvent} • Galeria 360`;
+
+        // ==============================================================
+        // CARREGAMENTO DA LISTA
+        // ==============================================================
+        let videos = [];          // mais recentes primeiro
+        let knownKeys = null;     // para marcar vídeos novos
+        let freshKeys = new Set();
+        let currentIndex = -1;
+
+        function normalize(raw) {
+            // Aceita o manifesto da nuvem ({videos:[...]}) ou a lista do PC ([...])
+            const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.videos) ? raw.videos : []);
+            if (!Array.isArray(raw) && raw && raw.evento && !params.get('evento')) {
+                document.getElementById('eventBadge').textContent = String(raw.evento).replace(/_/g, ' ').toUpperCase();
+            }
+            return list
+                .map(v => {
+                    const cloudUrl = v.cloudUrl || (isCloud ? v.url : null);
+                    const localUrl = isCloud ? null : v.url;
+                    return {
+                        key: v.filename,
+                        filename: v.filename,
+                        createdAt: v.createdAt ? new Date(v.createdAt) : null,
+                        playUrl: localUrl || cloudUrl,   // no Wi-Fi do evento toca direto do PC (mais rápido)
+                        cloudUrl: cloudUrl,
+                        localUrl: localUrl
+                    };
+                })
+                .filter(v => v.playUrl)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
+        async function loadVideos(manual) {
+            try {
+                const sep = manifestUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${manifestUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+                if (res.status === 404) { videos = []; render(); return; }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const list = normalize(await res.json());
+
+                if (knownKeys) {
+                    list.forEach(v => { if (!knownKeys.has(v.key)) freshKeys.add(v.key); });
+                }
+                knownKeys = new Set(list.map(v => v.key));
+                videos = list;
+                render();
+                if (manual) toast('Galeria atualizada ✨');
+            } catch (err) {
+                console.warn('[Galeria] Falha ao carregar:', err);
+                if (!videos.length) {
+                    showState('<strong>Não foi possível carregar a galeria agora.</strong>Verifique sua internet e toque em “Atualizar”.');
+                } else if (manual) {
+                    toast('Sem conexão no momento. Tentando de novo em instantes...');
+                }
+            }
+        }
+
+        // ==============================================================
+        // RENDERIZAÇÃO
+        // ==============================================================
+        function thumbFor(v) {
+            if (v.cloudUrl && v.cloudUrl.includes('res.cloudinary.com') && v.cloudUrl.includes('/upload/')) {
+                return v.cloudUrl
+                    .replace('/upload/', '/upload/so_1,w_360,h_640,c_fill,q_auto/')
+                    .replace(/\.(mp4|mov|m4v)(\?.*)?$/i, '.jpg');
+            }
+            return null;
+        }
+
+        function formatTime(d) {
+            if (!d || isNaN(d)) return '';
+            return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function numberOf(index) {
+            // Número fixo por ordem de gravação (o primeiro vídeo do evento é o #1)
+            return videos.length - index;
+        }
+
+        function showState(html) {
+            const st = document.getElementById('state');
+            st.innerHTML = html;
+            st.style.display = 'block';
+        }
+
+        function render() {
+            const grid = document.getElementById('grid');
+            document.getElementById('countLabel').textContent = videos.length;
+
+            if (!videos.length) {
+                grid.innerHTML = '';
+                showState('<strong>Os vídeos vão aparecer aqui 🎬</strong>Assim que os giros forem gravados, eles surgem nesta galeria automaticamente.');
+                return;
+            }
+            document.getElementById('state').style.display = 'none';
+
+            const frag = document.createDocumentFragment();
+            videos.forEach((v, i) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.onclick = () => openViewer(i);
+
+                const thumb = thumbFor(v);
+                if (thumb) {
+                    const img = document.createElement('img');
+                    img.loading = 'lazy';
+                    img.alt = `Vídeo #${numberOf(i)}`;
+                    img.src = thumb;
+                    item.appendChild(img);
+                } else {
+                    const vid = document.createElement('video');
+                    vid.muted = true;
+                    vid.playsInline = true;
+                    vid.preload = 'metadata';
+                    vid.src = v.playUrl + '#t=0.8';
+                    item.appendChild(vid);
+                }
+
+                const play = document.createElement('div');
+                play.className = 'play';
+                play.textContent = '▶';
+                item.appendChild(play);
+
+                if (freshKeys.has(v.key)) {
+                    const n = document.createElement('div');
+                    n.className = 'new';
+                    n.textContent = 'NOVO';
+                    item.appendChild(n);
+                }
+
+                const shade = document.createElement('div');
+                shade.className = 'shade';
+                const num = document.createElement('span');
+                num.className = 'num';
+                num.textContent = `#${numberOf(i)}`;
+                const time = document.createElement('span');
+                time.className = 'time';
+                time.textContent = formatTime(v.createdAt);
+                shade.appendChild(num);
+                shade.appendChild(time);
+                item.appendChild(shade);
+
+                frag.appendChild(item);
+            });
+            grid.innerHTML = '';
+            grid.appendChild(frag);
+        }
+
+        // ==============================================================
+        // VISUALIZADOR
+        // ==============================================================
+        const viewer = document.getElementById('viewer');
+        const player = document.getElementById('player');
+
+        function openViewer(index) {
+            currentIndex = index;
+            const v = videos[index];
+            if (!v) return;
+            freshKeys.delete(v.key);
+            document.getElementById('viewerTitle').textContent = `Vídeo #${numberOf(index)}`;
+            document.getElementById('viewerSub').textContent = formatTime(v.createdAt) ? `Gravado às ${formatTime(v.createdAt)}` : '';
+            document.getElementById('btnPrev').disabled = index <= 0;
+            document.getElementById('btnNext').disabled = index >= videos.length - 1;
+            player.src = v.playUrl;
+            player.play().catch(() => {});
+            viewer.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeViewer() {
+            viewer.classList.remove('open');
+            player.pause();
+            player.removeAttribute('src');
+            player.load();
+            document.body.style.overflow = '';
+            render();
+        }
+
+        function step(dir) {
+            const next = currentIndex + dir;
+            if (next >= 0 && next < videos.length) openViewer(next);
+        }
+
+        // Deslizar para os lados troca de vídeo
+        let touchX = null;
+        document.getElementById('stage').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+        document.getElementById('stage').addEventListener('touchend', e => {
+            if (touchX === null) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1);
+            touchX = null;
+        }, { passive: true });
+
+        document.addEventListener('keydown', e => {
+            if (!viewer.classList.contains('open')) return;
+            if (e.key === 'Escape') closeViewer();
+            if (e.key === 'ArrowLeft') step(-1);
+            if (e.key === 'ArrowRight') step(1);
+        });
+
+        function downloadName(v) {
+            return `${prettyEvent.replace(/[^\w\- ]+/g, '').trim() || 'Evento'} - Video 360 #${numberOf(currentIndex)}.mp4`;
+        }
+
+        function downloadCurrent() {
+            const v = videos[currentIndex];
+            if (!v) return;
+            let url = v.localUrl || v.cloudUrl;
+            if (!v.localUrl && v.cloudUrl && v.cloudUrl.includes('res.cloudinary.com') && v.cloudUrl.includes('/upload/')) {
+                const base = downloadName(v).replace(/\.mp4$/i, '').replace(/[^\w\-]+/g, '_');
+                url = v.cloudUrl.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(base)}/`);
+            }
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = downloadName(v);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            toast('⬇️ Baixando seu vídeo...');
+        }
+
+        function shareLinkFor(v) {
+            if (v.cloudUrl) {
+                // Página individual do vídeo no portal (mesma pasta da galeria na nuvem)
+                const base = isCloud ? new URL('./', window.location.href).href : 'https://christianh972.github.io/portal360/';
+                return `${base}?video=${encodeURIComponent(v.cloudUrl)}&evento=${encodeURIComponent(eventName)}`;
+            }
+            return new URL(`/v/${encodeURIComponent(eventName)}/${encodeURIComponent(v.filename)}`, window.location.origin).href;
+        }
+
+        async function shareCurrent() {
+            const v = videos[currentIndex];
+            if (!v) return;
+            const url = shareLinkFor(v);
+            try {
+                if (navigator.share) {
+                    await navigator.share({ title: 'Meu vídeo 360', text: 'Olha o meu giro na plataforma 360! 🎥✨', url });
+                    return;
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+            try {
+                await navigator.clipboard.writeText(url);
+                toast('Link do vídeo copiado!');
+            } catch (e) {
+                window.prompt('Copie o link do vídeo:', url);
+            }
+        }
+
+        let toastTimer = null;
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        // Início + atualização automática a cada 30s (pausa com a aba escondida)
+        if (!eventName && !isCloud) {
+            showState('<strong>Link de galeria incompleto.</strong>Escaneie novamente o QR Code do evento.');
+        } else {
+            loadVideos(false);
+            setInterval(() => { if (!document.hidden && !viewer.classList.contains('open')) loadVideos(false); }, 30000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) loadVideos(false); });
+        }
+    </script>
+</body>
+</html>
